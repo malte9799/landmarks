@@ -7,6 +7,7 @@
   "lat": 37.5683503,
   "bearing": 15,
   "elevation": 0,
+  "cutsGround": true,
   "minzoom": 14,
   "wikidata": "Q175477",
   "replaces": [

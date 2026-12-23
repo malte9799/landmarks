@@ -58,7 +58,7 @@ let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity
 for (const l of landmarks) {
   const model = catalog.models.find((m) => m.id === l.model)!
   const placed = bakePlacement(new Uint8Array(readFileSync(join(ROOT, model.file))), { bearing: 0, scale: l.scale ?? 1 })
-  const place = { lng: l.lng, lat: l.lat, bearing: l.bearing ?? 0, elevation: l.elevation ?? 0 }
+  const place = { lng: l.lng, lat: l.lat, bearing: l.bearing ?? 0, elevation: l.elevation ?? 0, cutsGround: l.cutsGround }
   const { lift, lowest } = await placeOnTerrain(readGlb(placed), place)
   const scene = loadScene(placed)
   const t = ((l.bearing ?? 0) * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t)

@@ -44,6 +44,8 @@ of detail). A **landmark** places a model:
 - `scale`, plus an optional `elevation` and `minzoom` (14 when absent);
   `elevation` is in metres, positive to raise the model and negative to sink
   it, within ±200 (0 when absent);
+- `cutsGround`, optional: cut the ground down to the model's floors (see
+  Elevation);
 - `replaces`: the OSM elements it stands in for, as `way/123` or `relation/456`;
 - `wikidata`, where the landmark has an item;
 - `place`: an explicit, stable key in the catalog’s `places` list.
@@ -225,6 +227,17 @@ Every value, 0 included, moves the whole model and nothing else, so don't
 use it to make up for a slope or to make a model rigid; every model already
 is. A positive value also keeps the map from filling the ground under the
 model (see [`evidence.md`](evidence.md#the-maps-terrain)).
+
+**When the terrain can't hold the bowl.** Outside the lidar countries the
+terrain stops at z12, 10 to 20 m a pixel, and draws a stadium's bowl as one
+slope that covers lower tiers built at their real heights. Don't lift the
+tiers. Set `"cutsGround": true` on the placement: the model stays where it is,
+and the ground is cut down to its lowest floors, its field to y = 0, with a
+bank round the cut (`web/ground-cut.ts`). Use it only where photos or
+published levels show the model is right and the ground wrong; try it with
+`bun tools/terrain.ts check <model.glb> --cut`. The website's Model view and
+the `--terrain` sheets draw it. The website's Map view and Parchment don't
+read the field yet, and show the uncut ground.
 
 Because nothing bends a model to fit, it must be built for the ground it
 stands on. On a slope the uphill side of the base runs into the hill; read

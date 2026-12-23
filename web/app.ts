@@ -254,7 +254,7 @@ function groundedPreview(url: string, a: Asset): Promise<Uint8Array> {
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const bytes = new Uint8Array(await response.arrayBuffer())
       try {
-        return withTerrain(bytes, await terrainPatch(bytes, { lng: a.anchor[0], lat: a.anchor[1], elevation: a.elevation }))
+        return withTerrain(bytes, await terrainPatch(bytes, { lng: a.anchor[0], lat: a.anchor[1], elevation: a.elevation, cutsGround: a.cutsGround }))
       } catch (err) {
         console.warn(`${a.id}: drawn without its terrain`, err)
         return bytes

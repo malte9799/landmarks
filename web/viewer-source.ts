@@ -64,7 +64,7 @@ export function readPlacement(entry: unknown, model: string): CatalogLandmark {
   const optional = (v: unknown) => v === undefined || number(v)
   if (!l || typeof l !== 'object' || typeof l.id !== 'string' || typeof l.name !== 'string' ||
     !number(l.lng) || Math.abs(l.lng) > 180 || !number(l.lat) || Math.abs(l.lat) > 85 ||
-    !optional(l.bearing) || !optional(l.elevation) || !optional(l.scale) || (l.scale ?? 1) <= 0 ||
+    !optional(l.bearing) || !optional(l.elevation) || (l.cutsGround !== undefined && typeof l.cutsGround !== 'boolean') || !optional(l.scale) || (l.scale ?? 1) <= 0 ||
     (l.replaces !== undefined && !(Array.isArray(l.replaces) && l.replaces.every(ref => /^(node|way|relation)\/\d+$/.test(ref)))))
     throw new Error('The placement is not a valid catalog/landmarks entry.')
   if (l.model !== model) throw new Error(`The placement "${l.id}" is for the model "${l.model}", not "${model}".`)

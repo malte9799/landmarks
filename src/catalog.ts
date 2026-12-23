@@ -84,6 +84,12 @@ export type CatalogLandmark = {
    * doesn't map, a field below the street. Absent means 0.
    */
   elevation?: number
+  /**
+   * The model's floors lie below the ground the map draws, because its
+   * terrain is too coarse for the bowl: cut that ground down to them (see
+   * web/ground-cut.ts). The model itself doesn't move. Absent means false.
+   */
+  cutsGround?: boolean
   /** Smallest zoom a client should draw it at. */
   minzoom?: number
   replaces?: string[]
@@ -185,6 +191,8 @@ export function validateCatalog(catalog: Catalog): string[] {
     if (l.scale !== undefined && !(l.scale > 0)) problems.push(`${at}: scale must be positive`)
     if (l.elevation !== undefined && !(Number.isFinite(l.elevation) && Math.abs(l.elevation) <= MAX_ELEVATION_M))
       problems.push(`${at}: elevation must be a number of metres within ±${MAX_ELEVATION_M}`)
+    if (l.cutsGround !== undefined && typeof l.cutsGround !== 'boolean') problems.push(`${at}: cutsGround must be true or false`)
+    if (l.cutsGround && (l.elevation ?? 0) > 0) problems.push(`${at}: a raised model can't cut the ground`)
     if (l.minzoom !== undefined && !(l.minzoom >= 0 && l.minzoom <= 24)) problems.push(`${at}: minzoom must be 0-24`)
     if (l.wikidata !== undefined && !WIKIDATA_RE.test(l.wikidata)) problems.push(`${at}: "${l.wikidata}" is not a Wikidata id like Q243`)
     for (const ref of l.replaces ?? [])

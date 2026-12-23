@@ -7,6 +7,7 @@
   "lat": -26.2347326,
   "bearing": 2,
   "elevation": 0,
+  "cutsGround": true,
   "minzoom": 14,
   "replaces": [
     "relation/952173",

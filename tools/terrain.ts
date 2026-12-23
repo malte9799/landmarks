@@ -2,7 +2,7 @@
  * The map's 3D terrain under a model: Mapterhorn, the DEM the map draws.
  *
  *   bun tools/terrain.ts grid <lon> <lat> [half-m=60] [step-m=5] [--bearing <deg>] [--zoom <z>]
- *   bun tools/terrain.ts check <id|model.glb> [--entrances] [--scene-out review.glb] [--lng <deg> --lat <deg> --bearing <deg>] [--elevation <m>] [--zoom <z>]
+ *   bun tools/terrain.ts check <id|model.glb> [--entrances] [--scene-out review.glb] [--lng <deg> --lat <deg> --bearing <deg>] [--elevation <m>] [--cut] [--zoom <z>]
  *
  * `grid` prints the ground in a model's own frame (x east, z south, metres,
  * turned by --bearing like a placement) as heights above the lowest point
@@ -33,6 +33,8 @@
  * base (a deck, a plaza, a step, a planter) is buried by more than 0.15 m,
  * and no point of its base (for a flat model what stands at y = 0, for one
  * that follows the DEM its feet) stands more than 0.25 m over the ground.
+ * A placement with `cutsGround` (or `--cut`) then has the ground cut down to
+ * its floors (web/ground-cut.ts), the model staying where it is.
  * Nothing bends a model to fit, so the fixes are in the model: build the
  * base, decks, podiums and steps to the ground's real heights from the
  * evidence (`grid` shows the slope; the terrain is not evidence for what the
@@ -48,6 +50,7 @@ import { join } from 'node:path'
 import sharp from 'sharp'
 import { readGlb, Part, writeGlb, type V3 } from '../generators/mesh'
 import { entranceThresholds } from './entrances'
+import { groundCut } from '../web/ground-cut'
 import { groundContacts, groundModel, groundSink, modelGround } from '../web/landmark-ground'
 import type { Catalog } from '../src/catalog'
 // Parchment's own fill and coverage, so this mirrors the map exactly.
@@ -182,7 +185,7 @@ export async function height(lng: number, lat: number): Promise<number> {
   return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 }
 
-export type Place = { lng: number; lat: number; bearing: number; elevation: number }
+export type Place = { lng: number; lat: number; bearing: number; elevation: number; cutsGround?: boolean }
 
 /** As `modelToLngLat` in Parchment: x east, z south, turned clockwise by the bearing. */
 export function toLngLat({ lng, lat, bearing }: Place, x: number, z: number): [number, number] {
@@ -191,6 +194,13 @@ export function toLngLat({ lng, lat, bearing }: Place, x: number, z: number): [n
   const east = Math.cos(b) * x - Math.sin(b) * z
   const south = Math.sin(b) * x + Math.cos(b) * z
   return [lng + east / k, lat - south / 110574]
+}
+
+/** The inverse: a point's x east, z south in the model's frame. */
+function fromLngLat({ lng, lat, bearing }: Place, pLng: number, pLat: number): [number, number] {
+  const east = (pLng - lng) * Math.cos((lat * Math.PI) / 180) * 111320, south = (lat - pLat) * 110574
+  const b = (bearing * Math.PI) / 180
+  return [Math.cos(b) * east + Math.sin(b) * south, -Math.sin(b) * east + Math.cos(b) * south]
 }
 
 const args = process.argv.slice(2)
@@ -241,21 +251,25 @@ export async function placeOnTerrain(prims: ReturnType<typeof readGlb>, place: P
   // No fill under a raised model, nor under one built on the DEM.
   const coverage = planCoverage({ min: [minX, minY, minZ], max: [maxX, maxY, maxZ], primitives: prims.map(p => ({ position: p.position, index: p.index, node: -1 })) })
   const fill = place.elevation <= 0 && !own.follows ? await fillUnder(coverage, place) : null
-  const ground = (lng: number, lat: number) => filledHeight(lng, lat, fill)
+  const uncut = (lng: number, lat: number) => filledHeight(lng, lat, fill)
 
   // The map's view of the ground: a 7 x 7 grid over the plan extent, exaggerated.
   const n = GROUND_GRID - 1
   const gridAt = (i: number, j: number): [number, number] => [minX + ((maxX - minX) * i) / n, minZ + ((maxZ - minZ) * j) / n]
   const at = (k: number) => toLngLat(place, ...gridAt(k % GROUND_GRID, Math.floor(k / GROUND_GRID)))
-  const raw = await Promise.all(Array.from({ length: GROUND_GRID ** 2 }, (_, k) => ground(...at(k))))
+  const raw = await Promise.all(Array.from({ length: GROUND_GRID ** 2 }, (_, k) => uncut(...at(k))))
   const bare = await Promise.all(Array.from({ length: GROUND_GRID ** 2 }, (_, k) => height(...at(k))))
   const sink = groundSink(own, true)
-  const under = await Promise.all(contacts.map(([x, , z]) => ground(...toLngLat(place, x, z))))
+  const under = await Promise.all(contacts.map(([x, , z]) => uncut(...toLngLat(place, x, z))))
   const grounded = groundModel(raw.map(h => h * EXAGGERATION), EXAGGERATION, own, 1, sink, bare, under)
   const lowest = grounded.lowest
   const rise = raw.map(h => h * EXAGGERATION - lowest)
   const shift = grounded.offset - sink + place.elevation
   const lift = (_x: number, y: number, _z: number) => y + shift
+  // Cut only once the model is placed, so nothing moves with the ground (web/ground-cut.ts).
+  const cut = place.cutsGround ? groundCut(prims) : null
+  const ground = async (lng: number, lat: number) =>
+    Math.min(await uncut(lng, lat), cut ? lowest + shift + cut(...fromLngLat(place, lng, lat)) : Infinity)
   return { lift, shift, ground, lowest, own, contacts, contactGround, fill, raw, rise, n, bounds: { minX, maxX, minY, maxY, minZ, maxZ } }
 }
 
@@ -303,7 +317,7 @@ async function groundAt(scene: Scene, glb: Uint8Array, place: Place): Promise<nu
   }
   const margin = Math.max(SURROUND_MIN, SURROUND * Math.max(maxX - minX, maxZ - minZ))
   const x0 = minX - margin, z0 = minZ - margin, span = Math.max(maxX - minX, maxZ - minZ) + 2 * margin
-  const cells = Math.min(80, Math.max(16, Math.ceil(span / 2))), step = span / cells
+  const cells = Math.min(place.cutsGround ? 256 : 80, Math.max(16, Math.ceil(span / 2))), step = span / cells
   const row = cells + 1, p = new Float32Array(row * row * 3), nrm = new Float32Array(row * row * 3)
   const h = await Promise.all(Array.from({ length: row * row }, (_, k) =>
     ground(...toLngLat(place, x0 + (k % row) * step, z0 + Math.floor(k / row) * step))))
@@ -346,6 +360,8 @@ export function turnScene(scene: Scene, bearing: number) {
 async function check() {
   const lngO = option('--lng'), latO = option('--lat'), bearingO = option('--bearing'), elevationO = option('--elevation')
   const entrances = args.includes('--entrances')
+  const cutO = args.includes('--cut')
+  if (cutO) args.splice(args.indexOf('--cut'), 1)
   const sceneOut = option('--scene-out')
   const what = args[1]
   if (!what) usage()
@@ -356,12 +372,13 @@ async function check() {
     const placed: any = catalog.landmarks.find((l) => l.id === what) ?? catalog.landmarks.find((l) => l.model === what)
     const model = catalog.models.find((m) => m.id === (placed?.model ?? what))
     file = join(ROOT, model?.file ?? `models/${what}.glb`)
-    if (placed) place = { lng: placed.lng, lat: placed.lat, bearing: placed.bearing ?? 0, elevation: placed.elevation ?? 0 }
+    if (placed) place = { lng: placed.lng, lat: placed.lat, bearing: placed.bearing ?? 0, elevation: placed.elevation ?? 0, cutsGround: placed.cutsGround }
   }
   if (lngO) place.lng = Number(lngO)
   if (latO) place.lat = Number(latO)
   if (bearingO) place.bearing = Number(bearingO)
   if (elevationO) place.elevation = Number(elevationO)
+  if (cutO) place.cutsGround = true
   if (!Number.isFinite(place.lng) || !Number.isFinite(place.lat)) {
     console.error(`${what}: not placed in the catalog; give --lng, --lat and --bearing`)
     process.exit(1)
@@ -463,7 +480,7 @@ async function check() {
   const floating = place.elevation > 0 ? [] : gaps.filter((g) => g.gap > FLOATS).sort((a, b) => b.gap - a.gap)
 
   const relief = Math.max(...raw) - Math.min(...raw)
-  console.log(`${what} at ${place.lng}, ${place.lat}, bearing ${place.bearing}, elevation ${place.elevation}${fill ? ', filled' : ''}`)
+  console.log(`${what} at ${place.lng}, ${place.lat}, bearing ${place.bearing}, elevation ${place.elevation}${fill ? ', filled' : ''}${place.cutsGround ? ', cut' : ''}`)
   console.log(`plan x ${f1(minX)}..${f1(maxX)}  z ${f1(minZ)}..${f1(maxZ)}; Mapterhorn relief over the 7x7 grid ${f2(relief)} m`)
   console.log('grid rise above the lowest point, drawn metres (rows minZ..maxZ, columns minX..maxX):')
   for (let j = 0; j <= n; j++) console.log('  ' + rise.slice(j * GROUND_GRID, (j + 1) * GROUND_GRID).map((r) => f1(r).padStart(5)).join(''))
@@ -494,7 +511,7 @@ async function check() {
 
 function usage(): never {
   console.error('usage: bun tools/terrain.ts grid <lon> <lat> [half-m] [step-m] [--bearing <deg>]')
-  console.error('       bun tools/terrain.ts check <id|model.glb> [--entrances] [--scene-out review.glb] [--lng <deg> --lat <deg> --bearing <deg>] [--elevation <m>] [--zoom <z>]')
+  console.error('       bun tools/terrain.ts check <id|model.glb> [--entrances] [--scene-out review.glb] [--lng <deg> --lat <deg> --bearing <deg>] [--elevation <m>] [--cut] [--zoom <z>]')
   process.exit(1)
 }
 

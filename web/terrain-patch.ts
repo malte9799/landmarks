@@ -8,6 +8,8 @@
  * the fill under a flat model, the 0.3 m sink and the placement's
  * `elevation`. It is kept in step with `placeOnTerrain` and `groundAt` in
  * tools/terrain.ts, which do the same in Node for `bun run sheet --terrain`.
+ * A placement with `cutsGround` then has the ground cut down to its floors
+ * (ground-cut.ts).
  *
  * The model is taken as published: its bearing and scale baked in (see
  * bakePlacement), x east, y up, z south, metres. Free of Node.
@@ -15,9 +17,10 @@
 import { parseGlb, writeGlb } from '../src/glb'
 import { fillAt, groundFill, type GroundFill } from '../tools/parchment/fill'
 import { planCoverage } from '../tools/parchment/landmark-coverage'
+import { groundCut } from './ground-cut'
 import { groundContacts, groundModel, groundSink, modelGround } from './landmark-ground'
 
-export type Anchor = { lng: number; lat: number; elevation?: number }
+export type Anchor = { lng: number; lat: number; elevation?: number; cutsGround?: boolean }
 /** A DEM tile's heights in metres, SIZE x SIZE; null where there is no tile, as over open sea. */
 export type TileSource = (z: number, x: number, y: number) => Promise<Float32Array | null>
 
@@ -204,10 +207,16 @@ export async function terrainPatch(glb: Uint8Array, anchor: Anchor, source: Tile
     grid.map(([x, z]) => bare(x, z)), contacts.map(([x, , z]) => ground(x, z)),
   )
 
-  const step = Math.max(spanX, spanZ) / Math.min(96, Math.max(16, Math.ceil(Math.max(spanX, spanZ) / 2)))
+  const shift = offset - sink + (anchor.elevation ?? 0)
+  // The model is placed; only now is the ground cut, so nothing moves with it.
+  const cut = anchor.cutsGround ? groundCut(prims) : null
+  const drawn = (x: number, z: number) => Math.min(ground(x, z) - lowest, cut ? shift + cut(x, z) : Infinity)
+
+  // A cut is as fine as the model's rows, so the ground is drawn finer for one.
+  const step = Math.max(spanX, spanZ) / Math.min(cut ? 256 : 96, Math.max(16, Math.ceil(Math.max(spanX, spanZ) / 2)))
   const nx = Math.max(1, Math.ceil(spanX / step)), nz = Math.max(1, Math.ceil(spanZ / step))
   const sx = spanX / nx, sz = spanZ / nz, row = nx + 1, count = row * (nz + 1)
-  const h = Array.from({ length: count }, (_, k) => ground(x0 + (k % row) * sx, z0 + Math.floor(k / row) * sz) - lowest)
+  const h = Array.from({ length: count }, (_, k) => drawn(x0 + (k % row) * sx, z0 + Math.floor(k / row) * sz))
   const position = new Float32Array(count * 3), normal = new Float32Array(count * 3)
   for (let k = 0; k < count; k++) {
     const i = k % row, j = Math.floor(k / row)
@@ -222,7 +231,7 @@ export async function terrainPatch(glb: Uint8Array, anchor: Anchor, source: Tile
     const a = j * row + i, b = a + 1, c = a + row, d = c + 1
     index.set([a, c, b, b, c, d], t); t += 6
   }
-  return { shift: offset - sink + (anchor.elevation ?? 0), position, normal, index }
+  return { shift, position, normal, index }
 }
 
 /** The model with the ground added: the model raised by the patch's shift, the ground under it as one more mesh. */

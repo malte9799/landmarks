@@ -7,6 +7,7 @@
   "lat": 19.302934,
   "bearing": 6,
   "elevation": 0,
+  "cutsGround": true,
   "minzoom": 14,
   "replaces": [
     "way/4758704",

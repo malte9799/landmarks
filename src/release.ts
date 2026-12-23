@@ -112,6 +112,8 @@ export type Asset = {
    * and omitted when 0, which is what a reader should assume when it is absent.
    */
   elevation?: number
+  /** Not in Open Landmarks' schema: the ground is to be cut down to the model's floors. Omitted when false. */
+  cutsGround?: true
   /** Not in Open Landmarks' schema: the catalog model and the placement baked into the GLB. */
   model: string
   placement: { bearing: number; scale: number }
@@ -270,6 +272,7 @@ export function buildRelease(root: string, catalog: Catalog = readCatalog(root),
       ...(l.wikidata ? { wikidata: l.wikidata } : {}),
       ...(model.attribution ? { attribution: model.attribution } : {}),
       ...(elevation ? { elevation } : {}),
+      ...(l.cutsGround ? { cutsGround: true as const } : {}),
       authors: creditsFor(model).map(c => c.name),
       credits: creditsFor(model),
       collection: { ...COLLECTION, ...(model.collection && model.collection !== COLLECTION.id ? { id: model.collection, name: model.collection } : {}) },

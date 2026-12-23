@@ -191,7 +191,7 @@ async function card(l: CatalogLandmark): Promise<Buffer> {
     // Ground it in the model's own frame, where the map reads the ground, then turn it.
     const placed = bakePlacement(bytes, { bearing: 0, scale: l.scale ?? 1 })
     scene = loadScene(placed)
-    modelHeight = await groundScene(scene, placed, { lng: l.lng, lat: l.lat, bearing: l.bearing ?? 0, elevation: l.elevation ?? 0 })
+    modelHeight = await groundScene(scene, placed, { lng: l.lng, lat: l.lat, bearing: l.bearing ?? 0, elevation: l.elevation ?? 0, cutsGround: l.cutsGround })
     turnScene(scene, l.bearing ?? 0)
   }
   const bearing = fromArg ? Number(fromArg) : bestBearing(scene)

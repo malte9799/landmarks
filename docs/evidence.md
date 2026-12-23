@@ -254,7 +254,9 @@ The map never bends a model to the ground, so what it usually means:
   rises above it: check its height against photos. If it is right, say so
   in the header and the PR.
 - **Terrain that is wrong for the site** (a hill since cut away, a newer
-  dig): keep the model true to the photos and say so in the header.
+  dig): keep the model true to the photos and say so in the header. If it
+  covers a bowl's lower tiers, set `cutsGround` (see Elevation in
+  [`reference.md`](reference.md#elevation)).
 
 Elevation needs Barrelman 0.10.5 or later to reach the map (see
 [workflow.md](workflow.md#9-deploy)).
