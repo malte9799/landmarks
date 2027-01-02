@@ -35,30 +35,47 @@
  * ridge shows, the ground floors behind trees.
  * NOT SEEN by day: the south wing's outer side and the south-east rear. They
  * mirror the north ones, as the plan does.
- * LEFT OUT: the granite terrace with its arches and stairs down the hill. It
- * is a retaining wall of its own, a street's width in front of the building,
- * and not in the OSM outline. Also gutters, aerials, most vents, posters.
+ * TERRACE: the granite terrace down to the street: side stairs at both ends of
+ * an upper wall with three blind arches, a round bastion before it with a low
+ * blind niche, two curved stairs round that, front steps between curved walls,
+ * the lamps, and the grass slopes. Plan from OSM (ODbL): retaining walls
+ * 171606159 to 171606162, steps 171603675, 171603679, 171603681, 171605133.
+ * Heights from [A], [I] and [J], whose cameras were fitted together to the
+ * columns, the wings and 14 points of the terrace, mostly 1 to 3 px off: good to about
+ * 0.3 m. Evened out to be symmetrical; in reality the front steps lie about 1 m
+ * further right.
+ *   [I] "Октябский дворец - panoramio.jpg", Maksym Kozlenko, CC BY-SA 3.0, 2006, night
+ *   [J] "Международный центр культуры и искусств - panoramio.jpg", Наталья
+ *       Филатова, CC BY 3.0, 2012, from the street
+ * SIMPLIFIED there: about two steps for every three, crossed bars for the
+ * ovals of the railings. ESTIMATED: the lawn between the walls and its rim. On
+ * the left the real slope runs up to 15 m further out, to the street; here it
+ * ends where it meets the map's ground (see RIM), and round the outer side of
+ * both wings it is invented, to cover the base where that ground lies too low.
+ * LEFT OUT: posters, trees and shrubs, the joints and ornament of the granite,
+ * gutters, aerials, most vents.
  *
- * NIGHT, after [H]: the colonnade is lit from inside, warm; the fronts have
- * weak light; a few ground-floor windows right of the colonnade are lit.
+ * NIGHT, after [H] and [I]: the colonnade is lit from inside, warm; the fronts
+ * have weak light; a few ground-floor windows right of the colonnade are lit.
+ * The lamps' globes glow (by _FLOODLIGHT); the terrace itself stays dark.
  *
- * LIFT: the forecourt is level, but the map's terrain climbs 9 m from the
- * front left corner to the rear and bulges between the wings. LIFT keeps the
- * steps of the colonnade above it. The granite base runs down to y 0 and shows
- * most at the front left corner. Behind, the drawn ground hides most of the
- * ground floor, so basement windows are left out there, and ground-floor ones
- * on the south rear.
+ * LIFT: the forecourt is level and stands about 11 m over the foot of the front
+ * steps, as measured; y 0 is a good metre below that foot. The map's terrain
+ * (Mapterhorn z12, about 10 m a pixel) is coarse and still climbs under the
+ * building, where the real ground is level: behind, the drawn ground hides
+ * most of the ground floor. Basement windows are left out there and at the
+ * south wing's rear corner, and ground-floor ones on the south rear.
  */
 import { Part, type MaterialSpec, type V3 } from './mesh'
 import { finish } from './palette'
 import { block, box, lathe, on, plane, plate, raise, save, wall, type Hole, type Plane } from './kyiv-saint-sophia-cathedral'
 
-const LIFT = 4.9
-const YELLOW = finish('stucco-yellow', 0xe8c584), WHITE = finish('stucco-white', 0xf1efe8), ROOF = finish('roof-grey', 0x8b9296), IRON = finish('iron-dark', 0x45474b), GRANITE = finish('granite-grey', 0x87857f), WOOD = finish('door-oak', 0x87532f)
+const LIFT = 12.2
+const YELLOW = finish('stucco-yellow', 0xe8c584), WHITE = finish('stucco-white', 0xf1efe8), ROOF = finish('roof-grey', 0x8b9296), IRON = finish('iron-dark', 0x45474b), GRANITE = finish('granite-grey', 0x96938a), WOOD = finish('door-oak', 0x87532f)
 const GLASS = { name: 'glass', color: 0x5d6a73, roughness: 0.35 }, LIT = { name: 'window', color: 0x5d6a73, roughness: 0.35 }
 
 type P2 = [number, number]
-type M = { Y: Part; W: Part; R: Part; I: Part; G: Part; D: Part; GL: Part; L: Part; FY: Part; FB: Part }
+type M = { Y: Part; W: Part; R: Part; I: Part; G: Part; D: Part; GL: Part; L: Part; FY: Part; FB: Part; GR: Part }
 
 // heights over the forecourt
 const PL = 0.9, S0 = 2.3, S1 = 6.65, SL = 7.62, S3 = 12.28, AF = 14.4, EAVE = 16.1
@@ -71,11 +88,17 @@ const cir = (r: number, deg: number): P2 => [r * Math.sin((deg * Math.PI) / 180)
 const quad = (p: Part, P: Plane, u0: number, u1: number, z0: number, z1: number, d = 0) => p.quad(on(P, u0, z0, d), on(P, u1, z0, d), on(P, u1, z1, d), on(P, u0, z1, d))
 const mir = (l: P2[]): P2[] => l.map(([x, y]) => [-x, y] as P2).reverse()
 
-/** A moulding along an open line: [out, z] steps, outside to the right of the way. */
+/** A moulding along an open line: [out, z] steps, outside to the right of the way; smooth-shaded where the line bends gently. */
 function sweep(p: Part, pts: P2[], prof: P2[]) {
   const n = pts.length, e = (a: P2, b: P2): P2 => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l] }
   const at = (i: number, [o, z]: P2): V3 => { const a = i ? e(pts[i - 1], pts[i]) : e(pts[0], pts[1]), b = i < n - 1 ? e(pts[i], pts[i + 1]) : a, d = 1 + a[0] * b[0] + a[1] * b[1]; return [pts[i][0] + ((a[0] + b[0]) * o) / d, pts[i][1] + ((a[1] + b[1]) * o) / d, z] }
-  for (let i = 0; i + 1 < n; i++) for (let k = 0; k + 1 < prof.length; k++) p.quad(at(i, prof[k]), at(i + 1, prof[k]), at(i + 1, prof[k + 1]), at(i, prof[k + 1]))
+  // the way a segment faces at one of its ends: between it and its neighbour, if the two are nearly in line
+  const looks = (i: number, j: number): P2 => { const a = e(pts[i], pts[i + 1]), o = j === i ? i - 1 : j; if (o < 0 || o > n - 2) return a; const b = e(pts[o], pts[o + 1]), l = Math.hypot(a[0] + b[0], a[1] + b[1]); return a[0] * b[0] + a[1] * b[1] > 0.9 ? [(a[0] + b[0]) / l, (a[1] + b[1]) / l] : a }
+  for (let i = 0; i + 1 < n; i++) for (let k = 0; k + 1 < prof.length; k++) {
+    const dr = prof[k + 1][0] - prof[k][0], dz = prof[k + 1][1] - prof[k][1], l = Math.hypot(dr, dz), N = (j: number): V3 => { const d = looks(i, j); return [(d[0] * dz) / l, (d[1] * dz) / l, -dr / l] }
+    const [A, B, D, E] = [at(i, prof[k]), at(i + 1, prof[k]), at(i + 1, prof[k + 1]), at(i, prof[k + 1])], a = N(i), b = N(i + 1)
+    p.tri(A, B, D, undefined, undefined, undefined, [a, b, b]); p.tri(A, D, E, undefined, undefined, undefined, [a, b, a])
+  }
 }
 const BAND = (z0: number, z1: number, o: number): P2[] => [[0, z0], [o, z0 + 0.03], [o, z1 - 0.05], [0, z1]]
 
@@ -157,7 +180,7 @@ function body(m: M, fine: boolean) {
     f([RE, YM], [XI, YM], Array.from({ length: 8 }, (_, i) => 1.47 + 2.75 * i), (i) => ({ hood: 'flat', lit: s > 0 && i < 4 }))
     f([XI, YM], [XI, YF], [2.25, 6.37, 10.5], (i) => ({ hood: i === 1 ? 'ped' : 'flat', big: i === 1 }))
     f([XI, YF], [XO, YF], [3.4, 7.5, 11.6], (i) => (i === 1 ? { big: true } : { hood: 'ped' }))
-    f([XO, YF], [XO, YB], Array.from({ length: 9 }, (_, i) => 3.33 + 3.98 * i), (i) => ({ hood: [1, 3, 4, 5, 7].includes(i) ? 'ped' : 'flat', big: [1, 3, 5, 7].includes(i), door: i === 4, bare: s > 0 && i === 8 }))
+    f([XO, YF], [XO, YB], Array.from({ length: 9 }, (_, i) => 3.33 + 3.98 * i), (i) => ({ hood: [1, 3, 4, 5, 7].includes(i) ? 'ped' : 'flat', big: [1, 3, 5, 7].includes(i), door: i === 4, bare: s > 0 && i >= 7 }))
     const g = s < 0, rear: Opt = { basement: false, ground: g, rich: false }
     f([XO, YB], [XI, YB], [3, 7, 11], flat, rear)
     f([XI, YR], [A1, YR], [1.7, 4.6, 7.4, 10.3], flat, rear)
@@ -178,7 +201,7 @@ function body(m: M, fine: boolean) {
     sweep(m.W, line, fine ? [[0, 15.4], [0.14, 15.45], [0.2, 15.62], [0.72, 15.72], [0.72, 15.9], [0.95, EAVE]] : [[0, 15.4], [0.2, 15.6], [0.95, EAVE]])
     sweep(m.R, line, [[0.95, EAVE], [1.0, EAVE + 0.02], [1.0, EAVE + 0.09], [0.6, EAVE + 0.27]])
     if (fine) {
-      for (let i = 0; i + 1 < line.length; i++) { const [a, b] = [line[i], line[i + 1]]; if (front.includes(a) && front.includes(b)) modillions(m.W, a, b, 1.35, 15.52, 15.72, 0.15, 0.62, 0.11) }
+      for (let i = 0; i + 1 < line.length; i++) { const [a, b] = [line[i], line[i + 1]]; if (front.includes(a) && front.includes(b)) modillions(m.W, a, b, 1.8, 15.52, 15.72, 0.15, 0.62, 0.11) }
       const o = 0.55, r: P2[] = [[RE + 1.4, YM - o], [XI - o, YM - o], [XI - o, YF - o], [XO + o, YF - o], [XO + o, YB + o], [XI - o, YB + o]], q: P2[] = [[A1 + o, YR + 1], [A1 + o, Y1 - o], [A2 + o, Y1 - o], [A2 + o, Y2 + o], [HX, Y2 + o]]
       for (const t of [r, q]) fence(m.I, t.map(([x, y]) => [s * x, y, EAVE + 0.24] as V3), 0.8, 2.2, false)
     }
@@ -279,10 +302,11 @@ function column(m: M, c: P2, deg: number, r: number, z0: number, z1: number, fin
   const a = (deg * Math.PI) / 180, R = (x: number, y: number): P2 => [c[0] + x * Math.cos(a) - y * Math.sin(a), c[1] + x * Math.sin(a) + y * Math.cos(a)], w = q * 1.5, ring = (e: number, z: number): V3[] => [[-e, -e], [e, -e], [e, e], [-e, e]].map(([x, y]) => [...R(x, y), z] as V3), za = z1 - h * 0.13
   p.loft([ring(w * 0.96, za), ring(w, z1)]); p.cap(ring(w * 0.96, za), false); p.cap(ring(w, z1), true)
   if (!fine) return
-  for (const [k, zl, zh, r0, r1, off] of big ? [[8, t + 0.03, t + h * 0.4, q * 1.02, q * 1.3, 0], [8, t + h * 0.3, t + h * 0.68, q * 1.05, q * 1.45, 0.5]] : [[6, t + 0.03, t + h * 0.6, q * 1.02, q * 1.4, 0]]) for (let i = 0; i < k; i++) {
+  for (const [k, zl, zh, r0, r1, off] of big ? [[8, t + 0.03, t + h * 0.4, q * 1.02, q * 1.3, 0], [8, t + h * 0.3, t + h * 0.68, q * 1.05, q * 1.45, 0.5]] : [[5, t + 0.03, t + h * 0.6, q * 1.02, q * 1.4, 0]]) for (let i = 0; i < k; i++) {
     const f = a + ((i + off) * 2 * Math.PI) / k, s = (0.72 * Math.PI) / k, P = (rr: number, g: number, z: number): V3 => [c[0] + rr * Math.cos(f + g), c[1] + rr * Math.sin(f + g), z]
     p.quad(P(r0, -s, zl), P(r0, s, zl), P(r1, s * 0.6, zh), P(r1, -s * 0.6, zh)); { p.quad(P(r1, -s * 0.6, zh), P(r1, s * 0.6, zh), P(r0 * 0.95, s * 0.7, zh), P(r0 * 0.95, -s * 0.7, zh)); p.tri(P(r0, -s, zl), P(r1, -s * 0.6, zh), P(r0 * 0.95, -s * 0.7, zh)); p.tri(P(r0, s, zl), P(r0 * 0.95, s * 0.7, zh), P(r1, s * 0.6, zh)) }
   }
+  if (!big) return
   // volutes under the corners of the abacus
   for (let i = 0; i < 4; i++) { const f = a + Math.PI / 4 + (i * Math.PI) / 2, d: P2 = [Math.cos(f), Math.sin(f)], e: P2 = [-d[1], d[0]], g = 0.13 * q, P = (rr: number, s: number, z: number): V3 => [c[0] + d[0] * rr + e[0] * s * g, c[1] + d[1] * rr + e[1] * s * g, z], z2 = za - 0.02, z3 = za - h * 0.2, o1 = w * 1.36, o0 = q * 1.2; p.quad(P(o1, -1, z3), P(o1, 1, z3), P(o1, 1, z2), P(o1, -1, z2)); p.quad(P(o0, -1, z3 - h * 0.05), P(o0, 1, z3 - h * 0.05), P(o1, 1, z3), P(o1, -1, z3)); p.quad(P(o0, -1, z3 - h * 0.05), P(o1, -1, z3), P(o1, -1, z2), P(o0, -1, z2)); p.quad(P(o1, 1, z3), P(o0, 1, z3 - h * 0.05), P(o0, 1, z2), P(o1, 1, z2)) }
 }
@@ -349,20 +373,173 @@ function colonnade(m: M, fine: boolean) {
   if (fine) fence(m.I, half(RE, back + 1.2, 24).map((c) => [...c, 18.42] as V3), 0.85, 2.2, false)
 }
 
+// ------------------------------------------------------------------ the granite terrace in front
+// z under the forecourt: the landings of the side stairs, the floor before the arches (top of the bastion), the
+// landings half way down the curved stairs, the foot of the bastion, the foot of the front steps
+const T0 = -2.3, T1 = -5.05, TM = -7.7, T2 = -9.45, T3 = -10.9
+// the axis of the terrace lies a little right of the colonnade's; u is measured from it, the same on both sides
+const C = 0.75, UW = 16.2, UF = 20.2, UE = 22.8 // half widths: upper wall, side stairs, front walls
+const YT = -38, TF = -44, TL = -47.3, BY = -48.5, YP = -60.4, YS2 = -65 // heads of the side stairs, upper wall, front walls, centre of the bastion, head and foot of the front steps
+const RI = 8, RO = 12, AE = 15.5, A2M = 40, A1M = 50 // bastion, outer edge of the curved stairs, and where these end and rest (degrees off the axis)
+
+/** A vertical face from a to b, seen from the right of that way. */
+const side = (p: Part, a: P2, b: P2, z0: number, z1: number) => p.quad([...a, z0], [...b, z0], [...b, z1], [...a, z1])
+/** A level rectangle, seen from above. */
+const deck = (p: Part, x0: number, x1: number, y0: number, y1: number, z: number) => p.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z])
+/** Steps down from z1 to z0 between the lines A and B; `s` is 1 with A on the right of the way down. `open` closes A's side to the ground. */
+function flight(p: Part, s: number, A: (t: number) => P2, B: (t: number) => P2, z1: number, z0: number, n: number, open = false) {
+  const h = (z1 - z0) / n, q = (a: V3, b: V3, c: V3, d: V3) => (s > 0 ? p.quad(a, b, c, d) : p.quad(d, c, b, a))
+  for (let i = 0; i < n; i++) {
+    const a = A(i / n), b = A((i + 1) / n), c = B((i + 1) / n), d = B(i / n), z = z1 - (i + 1) * h
+    q([...a, z], [...b, z], [...c, z], [...d, z]); q([...a, z], [...d, z], [...d, z + h], [...a, z + h])
+    if (open) q([...a, -LIFT], [...b, -LIFT], [...b, z], [...a, z])
+  }
+}
+/** A solid stone parapet along a line [x, y, z]: from `deep` under it to h over it, closed below where it is not sunk into anything. */
+function parapet(p: Part, line: V3[], h: number, deep: number, under = false) {
+  const w = 0.45
+  const dir = (i: number): P2 => { const a = line[i], b = line[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }, e = line.length - 1
+  const off = line.map((_, i): P2 => { const a = dir(Math.max(0, i - 1)), b = dir(Math.min(e - 1, i)), k = w / 2 / (1 + a[0] * b[0] + a[1] * b[1]); return [(a[1] + b[1]) * k, -(a[0] + b[0]) * k] })
+  const at = (i: number, s: number, z: number): V3 => [line[i][0] + s * off[i][0], line[i][1] + s * off[i][1], line[i][2] + z], D = -deep
+  for (let i = 0; i < e; i++) { p.quad(at(i, 1, D), at(i + 1, 1, D), at(i + 1, 1, h), at(i, 1, h)); p.quad(at(i + 1, -1, D), at(i, -1, D), at(i, -1, h), at(i + 1, -1, h)); p.quad(at(i, 1, h), at(i + 1, 1, h), at(i + 1, -1, h), at(i, -1, h)); if (under) p.quad(at(i, -1, D), at(i + 1, -1, D), at(i + 1, 1, D), at(i, 1, D)) }
+  p.quad(at(0, -1, D), at(0, 1, D), at(0, 1, h), at(0, -1, h)); p.quad(at(e, 1, D), at(e, -1, D), at(e, -1, h), at(e, 1, h))
+}
+/** A street lamp with white globes. */
+function lamp(m: M, x: number, y: number, z: number, h: number, globes: number) {
+  lathe(m.I, [x, y], [[0.2, z - 0.4], [0.2, z + 0.5], [0.08, z + 0.9], [0.06, z + h]], 5, true)
+  if (globes > 1) box(m.I, x - 0.5, x + 0.5, y - 0.04, y + 0.04, z + h - 0.1, z + h)
+  for (let i = 0; i < globes; i++) lathe(m.W, [x + (i - (globes - 1) / 2) * 0.48, y], [[0.05, z + h], [0.23, z + h + 0.16], [0.23, z + h + 0.34], [0, z + h + 0.5]], 6, true)
+}
+
+/** Grass through a grid of points, smooth-shaded; rows run from the building to the drawn ground. */
+function lawn(p: Part, grids: V3[][][]) {
+  const key = (v: V3) => v.map((c) => c.toFixed(2)).join(), sum = new Map<string, V3>(), tris: V3[][] = []
+  for (const g of grids) for (let i = 0; i + 1 < g.length; i++) for (let j = 0; j + 1 < g[i].length; j++) for (const t of [[g[i][j], g[i + 1][j], g[i + 1][j + 1]], [g[i][j], g[i + 1][j + 1], g[i][j + 1]]]) {
+    const a = t[1].map((v, k) => v - t[0][k]), b = t[2].map((v, k) => v - t[0][k]); let n: V3 = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    if (Math.hypot(...n) < 1e-3) continue
+    if (n[2] < 0) n = [-n[0], -n[1], -n[2]]
+    tris.push(t); for (const v of t) { const o = sum.get(key(v)) ?? [0, 0, 0]; sum.set(key(v), [o[0] + n[0], o[1] + n[1], o[2] + n[2]]) }
+  }
+  const N = (v: V3): V3 => { const n = sum.get(key(v))!, l = Math.hypot(...n); return [n[0] / l, n[1] / l, n[2] / l] }
+  for (const [a, b, c] of tris) p.tri(a, b, c, undefined, undefined, undefined, [N(a), N(b), N(c)])
+}
+
+/** Moves the back of a blind arch to the granite, its normals turned down: it lies in the shade of its reveal. */
+function shade(p: Part, from: Part) {
+  p.pos.push(...from.pos); p.uv.push(...from.uv)
+  for (let i = 0; i < from.nrm.length; i += 3) p.nrm.push(from.nrm[i] * 0.5, -0.86, from.nrm[i + 2] * 0.5)
+}
+
+function terrace(m: M, fine: boolean) {
+  const G = m.G, N = new Part(), X = (s: number, u: number) => C + s * u
+  const ring = (s: number, r: number, deg: number): P2 => [X(s, r * Math.sin((deg * Math.PI) / 180)), BY - r * Math.cos((deg * Math.PI) / 180)]
+  const run = (s: number, a: P2, b: P2, z0: number, z1: number) => (s > 0 ? side(G, a, b, z0, z1) : side(G, b, a, z0, z1)) // faces given for the right half
+  // the forecourt, running on past the colonnade to the wings: paving in the middle, grass further out
+  deck(G, X(-1, UF), X(1, UF), YT, -24, 0); deck(G, X(-1, UW), X(1, UW), TF, YT, 0)
+  for (const [l, r] of [[X(-1, UF), -13], [13, X(1, UF)]] as P2[]) deck(G, l, r, -24, -12.5, 0)
+  for (const [l, r] of [[-35, X(-1, UF)], [X(1, UF), 35]] as P2[]) deck(m.GR, l, r, -25.15, -12.5, -0.1)
+  // the upper wall: three blind arches with keystones, a coping and a railing between stone posts
+  const Q = pl([X(-1, UW), TF], [X(1, UW), TF]), U = (u: number) => UW + u, arches = [-10.05, 0, 10.05]
+  wall(G, Q, 0, 2 * UW, T1 - 0.5, 0, arches.map((u) => ({ u: U(u), w: 4.2, sill: T1, top: -2.5, head: 'round' as const, fill: N, depth: 0.45, frame: fine ? { w: 0.7, out: 0.1, part: G } : undefined })), true, fine ? 6 : 3)
+  if (fine) for (const u of arches) block(G, Q, U(u) - 0.35, U(u) + 0.35, -2.55, -1.6, 0, 0.22)
+  block(G, Q, 0, 2 * UW, -0.35, 0, 0, 0.25)
+  if (fine) {
+    const y = TF + 0.05, posts = [2.5, 7.55, 12.6, UW - 0.2]
+    for (const s of [-1, 1]) { for (const u of posts) box(G, X(s, u) - 0.28, X(s, u) + 0.28, y - 0.25, y + 0.3, 0, 1.16, 'z-'); box(G, X(s, UW - 0.2) - 0.28, X(s, UW - 0.2) + 0.28, YT - 0.1, YT + 0.45, 0, 1.16, 'z-'); fence(m.I, [[X(s, UW - 0.2), y, 0], [X(s, UW - 0.2), YT, 0]], 1.03, 1.5) }
+    fence(m.I, [[X(-1, UW), y, 0], [X(1, UW), y, 0]], 1.03, 1.35)
+  }
+  // the floor before the arches and the bastion, a low blind niche at its foot
+  deck(G, X(-1, RO), X(1, RO), BY, TF, T1)
+  const n = fine ? 18 : 8, rim = Array.from({ length: n + 1 }, (_, i) => ring(1, RI, -90 + (180 * i) / n)), half = n / 2, da = 180 / n
+  for (let i = 0; i < n; i++) {
+    G.tri([C, BY, T1], [...rim[i], T1], [...rim[i + 1], T1])
+  }
+  for (const l of [rim.slice(0, half), rim.slice(half + 1)]) sweep(G, l, [[0, T2 - 0.3], [0, T1]])
+  sweep(G, rim, fine ? [[0, T1 - 0.32], [0.2, T1 - 0.3], [0.2, T1], [-0.3, T1 + 0.01]] : [[0, T1 - 0.35], [0.2, T1 - 0.35], [0.2, T1], [0, T1]])
+  const a0 = ring(1, RI, -da), a1 = ring(1, RI, da), W = Math.hypot(a1[0] - a0[0], a1[1] - a0[1])
+  G.tri([...a0, T1], [...a1, T1], [...rim[half], T1]); wall(G, pl(a0, a1), 0, W, T2 - 0.3, T1, [{ u: W / 2, w: 2.45, sill: T2 + 0.3, top: -7.65, head: 'round', fill: N, depth: 0.45, frame: fine ? { w: 0.45, out: 0.08, part: G } : undefined }], true, fine ? 8 : 3)
+  if (fine) {
+    fence(m.I, rim.map((q) => [C + (q[0] - C) * 0.985, BY + (q[1] - BY) * 0.985, T1]), 1.05, 1.4)
+    for (const d of [-62, -20, 20, 62]) { const [x, y] = ring(1, RI - 0.12, d); box(G, x - 0.24, x + 0.24, y - 0.24, y + 0.24, T1, T1 + 1.15, 'z-') }
+  }
+  // the landing at its foot, between the curved stairs and the front steps
+  const k = fine ? 4 : 2, AL = AE + 5 // it runs on a little under the curved stairs
+  for (let i = 0; i < k; i++) { const [a, b] = [-AL + (2 * AL * i) / k, -AL + (2 * AL * (i + 1)) / k], e = (d: number): V3 => [C + RO * Math.sin((d * Math.PI) / 180), YP, T2], f = (d: number): V3 => [...ring(1, RI - 0.3, d), T2]; G.quad(e(a), e(b), f(b), f(a)) }
+  // the curved walls beside the front steps, [u, y, top]
+  const flank: V3[] = [[3.45, -60.5, -8.9], [3.65, -62, -9.35], [4.35, -63.7, -9.9], [5.6, -65.1, -10.2]]
+  const edge = (y: number) => { let i = 1; while (i < flank.length - 1 && y < flank[i][1]) i++; const [a, b] = [flank[i - 1], flank[i]], t = (y - a[1]) / (b[1] - a[1]); return Math.max(3.2, a[0] + (b[0] - a[0]) * t) }
+  flight(G, 1, (t) => [X(-1, edge(YP + (YS2 - YP) * t)), YP + (YS2 - YP) * t], (t) => [X(1, edge(YP + (YS2 - YP) * t)), YP + (YS2 - YP) * t], T2, T3, fine ? 7 : 3)
+  side(G, [X(-1, 5.6), YS2], [X(1, 5.6), YS2], -LIFT, T3)
+  for (const s of [-1, 1]) {
+    run(s, [X(s, UF), YT], [X(s, UF), -12.5], -0.5, 0) // the edge of the paving over the grass
+    // side stairs: down beside the upper wall, a landing, and on along its foot to the arches
+    flight(G, s, (t) => [X(s, UW - 0.1), YT + (TF + 0.5 - YT) * t], (t) => [X(s, UF), YT + (TF + 0.5 - YT) * t], 0, T0, fine ? 8 : 4)
+    const d = (u0: number, u1: number, y0: number, y1: number, z: number) => deck(G, Math.min(X(s, u0), X(s, u1)), Math.max(X(s, u0), X(s, u1)), y0, y1, z)
+    d(17, UF, TL, TF + 0.5, T0); d(UW - 0.1, 17, TF, TF + 0.5, T0); run(s, [X(s, UW), TF], [X(s, UW), YT], T0 - 0.5, 0)
+    run(s, [X(s, UW - 0.1), TF], [X(s, 17), TF], T0 - 2, T0)
+    flight(G, s, (t) => [X(s, 17 - 5 * t), TF], (t) => [X(s, 17 - 5 * t), TL], T0, T1, fine ? 10 : 4)
+    parapet(G, [[X(s, UF - 0.2), YT, 0], [X(s, UF - 0.2), TF + 0.5, T0], [X(s, UF - 0.2), TL + 0.2, T0]], 0.85, 1.2)
+    const h = (d: number) => (d > A1M ? T1 + ((TM - T1) * (90 - d)) / (90 - A1M) : d > A2M ? TM : TM + ((T2 - TM) * (A2M - d)) / (A2M - AE))
+    // the front wall and the parapet of the curved stairs, in one line
+    const curb: V3[] = [[X(s, UE), TL + 0.2, T0], [X(s, 17), TL + 0.2, T0], [X(s, RO - 0.2), TL + 0.2, T1 + 0.1], ...[90, ...(fine ? [80, 70, 60] : [70]), A1M, A2M, ...(fine ? [28] : []), AE + 1].map((d): V3 => [...ring(s, RO - 0.2, d), h(d)])]
+    parapet(G, curb, 0.75, 1.9)
+    for (const [d0, d1, z0, z1, n] of [[90, A1M, T1, TM, fine ? 10 : 4], [A2M, AE, TM, T2, fine ? 7 : 3]]) flight(G, s, (t) => ring(s, RI - 0.2, d0 + (d1 - d0) * t), (t) => ring(s, RO - 0.25, d0 + (d1 - d0) * t), z0, z1, n)
+    { const q = [ring(s, RI - 0.2, A1M), ring(s, RI - 0.2, A2M), ring(s, RO - 0.25, A2M), ring(s, RO - 0.25, A1M)].map((v) => [...v, TM] as V3); if (s < 0) q.reverse(); G.quad(q[0], q[1], q[2], q[3]) }
+    // the lamp piers, and the walls that sweep out to the street
+    { const x = X(s, 3.5), y = YP; box(G, x - 0.5, x + 0.5, y - 0.45, y + 0.55, T2 - 1.4, -8.5, 'z-'); parapet(G, flank.map(([u, y, z]) => [X(s, u), y, z] as V3), 0, 1.3); if (fine) { const [u, yy, z] = flank[3]; box(G, X(s, u) - 0.35, X(s, u) + 0.35, yy - 0.35, yy + 0.35, -LIFT, z + 0.15, 'z-'); lamp(m, x, y, -8.5, 4.4, 3); const [lx, ly] = ring(s, RO + 0.6, 58); lamp(m, lx, ly, -7.4, 3.3, 1); lamp(m, X(s, UE + 0.5), TL + 0.2, -2.7, 3.3, 1); lamp(m, X(s, 15), TF + 1.5, 0, 4.4, 3) } }
+  }
+  shade(G, N)
+  for (const s of [-1, 1]) lawns(m, s, X, ring, fine)
+}
+
+/**
+ * The grass slopes, from the forecourt and round the wings' front corners down to the drawn ground. Rims: [x, y, height
+ * of the drawn ground over the base]; a low stone wall runs along the street. The real slopes run further out on the left, to
+ * the street; here they end sooner, so that the base stays as high as the street in front of the steps.
+ */
+const RIM: Record<string, V3[]> = {
+  '-1': [[-4.9, -65.1, 0.3], [-12, -64, 0.3], [-22, -62.5, 0.7], [-32, -59.5, 1.5], [-42, -54.5, 2.8], [-50.5, -47, 4.5], [-56, -37, 6.5], [-58, -25, 8.2], [-58, -10, 9.45], [-57, 4, 10.05], [-50.5, 13.3, 11]],
+  '1': [[6.4, -65.1, 1.2], [12, -62, 2.35], [22, -58, 4.35], [34, -52.5, 6.35], [46, -46, 7.7], [54, -39, 8.35], [57, -30, 9.05], [56, -20, 10.15], [50.5, -12, 11.5]],
+}
+function lawns(m: M, s: number, X: (s: number, u: number) => number, ring: (s: number, r: number, deg: number) => P2, fine: boolean) {
+  const walled = s < 0 ? 4 : 5, edge = RIM[s].map(([x, y, z], i): V3 => [x, y, z - LIFT + (i < walled - 1 ? 0.7 : i < walled ? 0.4 : 0.05)]), mix = (a: V3, b: V3, t: number, f: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * f]
+  // below the curved stairs: from under their parapet out to the rim
+  const foot: V3[] = ([[17, -9.1], [28, -8.7], [40, -7.95], [55, -7.5], [72, -6.4], [90, -5.5]] as P2[]).map(([d, z]) => [...ring(s, RO - 0.3, d), z])
+  foot.push([X(s, 13.5), TL + 0.2, -4.2], [X(s, 16.8), TL + 0.2, -2.9], [X(s, UF - 0.1), TL + 0.2, -2.75])
+  const along = (t: number): V3 => { const k = Math.min(edge.length - 2, Math.floor(t)), f = t - k; return mix(edge[k], edge[k + 1], f, f) }
+  const last = 2, low = foot.map((a, j) => { const b = along((last * j) / (foot.length - 1)); return [a, mix(a, b, 0.5, 0.55), b] })
+  low[0][1] = [X(s, 3.9), -62.7, -9.9] // behind the wall beside the front steps
+  // above and beside them: crest on the level of the forecourt, a hollow slope below it
+  const up: [V3, V3, number][] = [], wx = s * 49.95
+  up.push([[X(s, UF - 0.1), -25.15, -0.1], [X(s, UF - 0.1), YT + 1, -0.1], last])
+  for (const [x, y, t] of [[30, -36.5, 2.9], [39, -35.5, 3.8]]) up.push([[s * x, -25.15, -0.1], [s * x, y, -0.1], t])
+  up.push([[s * 46.5, -25.15, -0.1], [s * 47, -33.5, -0.1], 4.6], [[wx, -25.15, -0.1], [s * 52, -30, -0.1], s < 0 ? 5.8 : 5.4])
+  if (s < 0) up.push([[wx, -24, -0.1], [-53, -23.5, -0.1], 7.05], [[wx, -10, -0.1], [-53, -10, -0.1], 8], [[wx, 4, -0.1], [-52.5, 4, -0.1], 9], [[wx, 13.2, -0.5], [-50.2, 13.25, -0.55], 10])
+  else up.push([[wx, -22, -0.1], [52.5, -21, -0.1], 7], [[wx, -12.1, -0.06], [50.2, -12.05, -0.06], 8])
+  const high = up.map(([a, c, t], j) => { const b = along(t); return [a, c, j ? mix(c, b, 0.42, 0.3) : low[low.length - 1][0], j ? mix(c, b, 0.73, 0.68) : low[low.length - 1][1], b] })
+  lawn(m.GR, [low, high])
+  { const q = high[high.length - 1]; for (let i = 0; i + 1 < q.length; i++) { const a = q[i], b = q[i + 1], c: V3[] = [[b[0], b[1], -LIFT], [a[0], a[1], -LIFT], a, b]; if (s < 0) c.reverse(); m.GR.quad(c[0], c[1], c[2], c[3]) } }
+  // the rim, closed down to the base; a stone wall along the street
+  const ts = [...low.map((_, j) => (last * j) / (foot.length - 1)), ...up.slice(1).map((u) => u[2])]
+  for (let i = 0; i + 1 < ts.length; i++) { const a = along(ts[i]), b = along(ts[i + 1]), p = ts[i + 1] <= walled ? m.G : m.GR, q: V3[] = [[a[0], a[1], -LIFT], [b[0], b[1], -LIFT], b, a]; if (s < 0) q.reverse(); p.quad(q[0], q[1], q[2], q[3]) }
+  if (fine) parapet(m.G, edge.slice(0, walled), 0.12, 0.95, true)
+}
+
 export function model(fine: boolean) {
   const n = () => new Part(), Y = n(), W = n(), R = n(), G = n(), I = n(), GL = n(), one = (p: Part) => (fine ? n() : p)
-  const m: M = { Y, W, R, I, G, GL, D: one(I), L: one(GL), FY: one(Y), FB: one(GL) }
-  body(m, fine); roofs(m, fine); hall(m, fine); colonnade(m, fine)
+  const GR = n(), m: M = { Y, W, R, I: one(R), G, GL, GR, D: one(GL), L: one(GL), FY: one(Y), FB: one(GL) }
+  body(m, fine); roofs(m, fine); hall(m, fine); colonnade(m, fine); terrace(m, fine)
   raise([...new Set(Object.values(m))], LIFT)
   const glow = (p: V3, q: V3) => {
     const x = p[0], y = p[1] - CY, r = Math.hypot(x, y), z = p[2] - LIFT
+    if (p[1] < -32) return 1 // the globes of the lamps
     if (y < 0.6 && r < 12.0 && z < 14.6) return r > 11.4 ? 0.5 : 0.85 // inside the colonnade
     if (y < 0.6 && r < 13.4 && z < 14.4) return 0.5
     if (z > 20.2 || q[1] > 0.5) return 0.05
     return (q[1] < -0.5 ? 0.34 : y < 0.6 && r < 14.2 ? 0.34 : 0.2) * (z > 14 ? 0.8 : 1)
   }
-  const list: { part: Part; material: MaterialSpec }[] = [{ part: Y, material: { ...YELLOW, floodlight: glow } }, { part: W, material: { ...WHITE, floodlight: glow } }, { part: R, material: ROOF }, { part: I, material: { ...IRON, doubleSided: true } }, { part: G, material: GRANITE }, { part: GL, material: GLASS }]
-  if (fine) list.push({ part: m.D, material: WOOD }, { part: m.L, material: LIT }, { part: m.FY, material: finish('flag-yellow', 0xf3cf45) }, { part: m.FB, material: finish('flag-blue', 0x3f74b8) })
+  const list: { part: Part; material: MaterialSpec }[] = [{ part: Y, material: { ...YELLOW, floodlight: glow } }, { part: W, material: { ...WHITE, floodlight: glow } }, { part: R, material: ROOF }, { part: G, material: GRANITE }, { part: GL, material: GLASS }, { part: GR, material: finish('grass', 0x8fae6b, 0.95) }]
+  if (fine) list.push({ part: m.I, material: { ...IRON, doubleSided: true } }, { part: m.D, material: WOOD }, { part: m.L, material: LIT }, { part: m.FY, material: finish('flag-yellow', 0xf3cf45) }, { part: m.FB, material: finish('flag-blue', 0x3f74b8) })
   return list
 }
 
